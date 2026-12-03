@@ -5,3 +5,4 @@
 - Upgrade request 2.88.2 dependency to @cypress/request 4.0.1 due to CVE-2023-28155
 - Upgrade NodeJS version from 24-bullseye-slim to 24-bookworm-slim in Dockerfile
 - Upgrade express dep from 4.22.1 to 4.22.3 
+- Set minimum supported Node.js version to 20.19.0 for mongodb 7.6.0 (#845)
