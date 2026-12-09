@@ -1,6 +1,7 @@
 'use strict';
 
 const assert = require('assert');
+const execFileSync = require('child_process').execFileSync;
 const utils = require('../../lib/myutils');
 const rewire = require('rewire');
 
@@ -64,5 +65,48 @@ describe('Text preceding SELECT and INSERT', function() {
                 assert.strictEqual(actual && actual[0], expected && expected[0]);
             });
         });
+    });
+});
+
+describe('Long rule context insertion', function() {
+    const padding = 'x'.repeat(200000);
+    const cases = [
+        {
+            name: 'no SELECT',
+            text: 'insert into Out ' + padding,
+            result: 'insert into Out ' + padding
+        },
+        {
+            name: 'SELECT after a Unicode line separator',
+            text: '\u2028select ' + padding,
+            result: 'select ' + padding
+        },
+        {
+            name: 'INSERT after SELECT and a long prefix',
+            text: 'expression ' + padding + ' select * from iotEvent insert into Out',
+            result: 'insert into Out'
+        }
+    ];
+    const script = [
+        'const fs = require("fs");',
+        'const utils = require(process.argv[1]);',
+        'const rule = JSON.parse(fs.readFileSync(0, "utf8"));',
+        'process.stdout.write(JSON.stringify([utils.ruleWithContext(rule), utils.ruleWithContextTimedRule(rule)]));'
+    ].join('\n');
+
+    cases.forEach(function(testCase) {
+        it('completes for ' + testCase.name, function() {
+            const rule = { name: 'test', service: 'tenant', subservice: '/path', text: testCase.text };
+            const output = execFileSync(process.execPath, ['-e', script, require.resolve('../../lib/myutils')], {
+                input: JSON.stringify(rule),
+                encoding: 'utf8',
+                timeout: 10000,
+                maxBuffer: 1024 * 1024
+            });
+            assert.deepStrictEqual(JSON.parse(output), [
+                'context ctxt$tenant$path ' + testCase.result,
+                'context timedRctxt$tenant$path ' + testCase.result
+            ]);
+        }).timeout(15000);
     });
 });
