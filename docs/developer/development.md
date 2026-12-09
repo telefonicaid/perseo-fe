@@ -61,6 +61,19 @@ Like the component tests, this test requires the test dependencies to be availab
 Orion endpoint. The test harness clears test collections before and after the run, so use an isolated test environment
 and never point it at production data.
 
+#### Rule context regular expression benchmark
+
+Run the standalone benchmark with:
+
+```bash
+npm run benchmark:regexp-context
+```
+
+It compares both context transformations with the original and current SELECT-matching logic, verifies that their
+outputs agree, and reports median times and speedups for increasing rule lengths, with single and nested SELECTs. The
+benchmark runs locally without external services and is not included in `npm test`. Results depend on the machine and
+runtime; the benchmark does not enforce timing thresholds.
+
 ### Coding guidelines
 
 jshint

@@ -1,0 +1,61 @@
+'use strict';
+
+const assert = require('assert');
+const performance = require('perf_hooks').performance;
+const utils = require('rewire')('../lib/myutils');
+const sizes = [1000, 5000, 10000];
+const samples = 5;
+const rule = { name: 'benchmark', service: 'tenant', subservice: '/path' };
+
+function originalMatch(text) {
+    return text.match(/.+?(?=\bselect )/i);
+}
+
+function measure(transform, input) {
+    transform(input);
+    const times = [];
+    for (let i = 0; i < samples; i++) {
+        const start = performance.now();
+        transform(input);
+        times.push(performance.now() - start);
+    }
+    times.sort(function(a, b) {
+        return a - b;
+    });
+    return times[Math.floor(times.length / 2)];
+}
+
+console.log('Median milliseconds per transformation (%d samples; Node %s)', samples, process.version);
+console.log('Function | Case | Rule length (chars) | Original ms | Current ms | Speedup');
+for (const name of ['ruleWithContext', 'ruleWithContextTimedRule']) {
+    const transform = utils[name];
+    for (const size of sizes) {
+        for (const scenario of [
+            { name: 'single SELECT', prefix: 'select * from iotEvent' },
+            { name: 'nested SELECT', prefix: 'select * from (select * from iotEvent)' }
+        ]) {
+            const input = Object.assign({}, rule, {
+                text: scenario.prefix + " where id = '" + 'x'.repeat(size) + "'"
+            });
+            const currentOutput = transform(input);
+            const currentTime = measure(transform, input);
+            const restore = utils.__set__('matchTextBeforeSelect', originalMatch);
+            let originalTime;
+            try {
+                assert.strictEqual(transform(input), currentOutput, name + ': output differs from original');
+                originalTime = measure(transform, input);
+            } finally {
+                restore();
+            }
+            console.log(
+                '%s | %s | %d | %s | %s | %sx',
+                name,
+                scenario.name,
+                input.text.length,
+                originalTime.toFixed(3),
+                currentTime.toFixed(3),
+                (originalTime / currentTime).toFixed(2)
+            );
+        }
+    }
+}
