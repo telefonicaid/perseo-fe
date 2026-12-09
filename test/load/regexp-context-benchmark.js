@@ -7,8 +7,12 @@ const sizes = [1000, 5000, 10000];
 const samples = 5;
 const rule = { name: 'benchmark', service: 'tenant', subservice: '/path' };
 
-function originalMatch(text) {
+function originalSelectMatch(text) {
     return text.match(/.+?(?=\bselect )/i);
+}
+
+function originalInsertMatch(text) {
+    return text.match(/.+?(?=\insert )/i);
 }
 
 function measure(transform, input) {
@@ -31,15 +35,20 @@ for (const name of ['ruleWithContext', 'ruleWithContextTimedRule']) {
     const transform = utils[name];
     for (const size of sizes) {
         for (const scenario of [
-            { name: 'single SELECT', prefix: 'select * from iotEvent' },
-            { name: 'nested SELECT', prefix: 'select * from (select * from iotEvent)' }
+            { name: 'single SELECT', prefix: 'select * from iotEvent', suffix: '' },
+            { name: 'nested SELECT', prefix: 'select * from (select * from iotEvent)', suffix: '' },
+            { name: 'no SELECT', prefix: 'insert into Out', suffix: '' },
+            { name: 'INSERT after SELECT', prefix: 'expression ', suffix: ' select * from iotEvent insert into Out' }
         ]) {
             const input = Object.assign({}, rule, {
-                text: `${scenario.prefix} where id = '${'x'.repeat(size)}'`
+                text: `${scenario.prefix} where id = '${'x'.repeat(size)}'${scenario.suffix}`
             });
             const currentOutput = transform(input);
             const currentTime = measure(transform, input);
-            const restore = utils.__set__('matchTextBeforeSelect', originalMatch);
+            const restore = utils.__set__({
+                matchTextBeforeSelect: originalSelectMatch,
+                matchTextBeforeInsert: originalInsertMatch
+            });
             let originalTime;
             try {
                 assert.strictEqual(transform(input), currentOutput, name + ': output differs from original');

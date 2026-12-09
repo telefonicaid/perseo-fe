@@ -70,8 +70,8 @@ npm run benchmark:regexp-context
 ```
 
 The benchmark in [`test/load/regexp-context-benchmark.js`](../../test/load/regexp-context-benchmark.js) compares both
-context transformations with the original and current SELECT-matching logic, verifies that their outputs agree, and
-reports median times and speedups for increasing rule lengths, with single and nested SELECTs. The benchmark runs
+context transformations with the original and current SELECT- and INSERT-matching logic, verifies that their outputs
+agree, and reports median times and speedups for increasing rule lengths, including nested and missing keywords. It runs
 locally without external services and is not included in `npm test`. Results depend on the machine and runtime; the
 benchmark does not enforce timing thresholds.
 
