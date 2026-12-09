@@ -2,7 +2,7 @@
 
 const assert = require('assert');
 const performance = require('perf_hooks').performance;
-const utils = require('rewire')('../lib/myutils');
+const utils = require('rewire')('../../lib/myutils');
 const sizes = [1000, 5000, 10000];
 const samples = 5;
 const rule = { name: 'benchmark', service: 'tenant', subservice: '/path' };
