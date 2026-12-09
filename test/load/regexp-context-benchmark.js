@@ -35,7 +35,7 @@ for (const name of ['ruleWithContext', 'ruleWithContextTimedRule']) {
             { name: 'nested SELECT', prefix: 'select * from (select * from iotEvent)' }
         ]) {
             const input = Object.assign({}, rule, {
-                text: scenario.prefix + " where id = '" + 'x'.repeat(size) + "'"
+                text: `${scenario.prefix} where id = '${'x'.repeat(size)}'`
             });
             const currentOutput = transform(input);
             const currentTime = measure(transform, input);
