@@ -7,3 +7,4 @@
 - Upgrade NodeJS version from 24-bullseye-slim to 24-bookworm-slim in Dockerfile
 - Upgrade express dep from 4.22.1 to 4.22.3 
 - Set minimum supported Node.js version to 20.19.0 for mongodb 7.6.0 (#845)
+- Improve rule context insertion performance by replacing super-linear SELECT and INSERT searches with linear matching
